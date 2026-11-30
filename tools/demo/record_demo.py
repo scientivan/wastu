@@ -181,6 +181,16 @@ def texts() -> list[str]:
     return out
 
 
+def is_on(el) -> bool:
+    """Checked state for check boxes and styled radio buttons (Toggle or SelectionItem pattern)."""
+    for read in (lambda: el.get_toggle_state() == 1, lambda: el.is_selected()):
+        try:
+            return bool(read())
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
 def nav(label: str) -> None:
     click(by_name(label, "RadioButton"), pause=1.4)
 
@@ -242,7 +252,7 @@ def s4_project() -> None:
         click(by_id("NextButton"), pause=1.4)
         wall_check, roof_check = by_id("WallCheck"), by_id("RoofCheck")
         for check, box, value in ((wall_check, "WallBox", "120"), (roof_check, "RoofBox", "80")):
-            if check.get_toggle_state() != 1:
+            if not is_on(check):
                 click(check, pause=0.6)
             clear_and_type(by_id(box), value)
         shot("area")
@@ -271,7 +281,7 @@ def s6_materials() -> None:
     with scene("S6_materials"):
         nav("Eksplor Material")
         tab = by_id("WallTab")
-        if tab.get_toggle_state() != 1:
+        if not is_on(tab):
             click(tab, pause=1)
         time.sleep(1)
         shot("materials")
@@ -303,7 +313,7 @@ def s7_compare() -> None:
     with scene("S7_compare"):
         nav("Bandingkan")
         tab = by_id("WallTab")
-        if tab.get_toggle_state() != 1:
+        if not is_on(tab):
             click(tab, pause=1)
         facts["compare_a"] = choose(by_id("SelectA"), "Bata merah tanpa plester")
         facts["compare_b"] = choose(by_id("SelectB"), "Bata beton")
