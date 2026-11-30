@@ -41,6 +41,7 @@ jobs:
           & "$bin\ffmpeg.exe" -version | Select-Object -First 1
 
       - name: Set display resolution
+        timeout-minutes: 3
         shell: pwsh
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; "Set-DisplayResolution ok" } catch { "Set-DisplayResolution failed: $_" }
@@ -48,6 +49,7 @@ jobs:
           [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
       - name: Publish app
+        timeout-minutes: 10
         shell: pwsh
         run: dotnet publish Wastu.csproj -c Release -r win-x64 --self-contained true -o publish
 
