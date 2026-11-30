@@ -1,0 +1,65 @@
+name: Demo recording
+
+# Records the real Wastu WPF app on a Windows runner for the demo video.
+# The app runs in local JSON mode with a fresh data folder, so no database credentials are used.
+on:
+  push:
+    branches: [chore/demo-recording]
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Python driver in tools/demo to run
+        default: spike.py
+
+jobs:
+  record:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      DEMO_SCRIPT: ${{ github.event.inputs.script || 'spike.py' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install recording tools
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pywinauto==0.6.8 pillow
+          choco install ffmpeg -y --no-progress | Out-Null
+          ffmpeg -version | Select-Object -First 1
+
+      - name: Set display resolution
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; "Set-DisplayResolution ok" } catch { "Set-DisplayResolution failed: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
+      - name: Publish app
+        shell: pwsh
+        run: dotnet publish Wastu.csproj -c Release -r win-x64 --self-contained true -o publish
+
+      - name: Drive and record the app
+        shell: pwsh
+        env:
+          WASTU_DATA_DIR: ${{ runner.temp }}\wastu-demo-data
+          WASTU_EXE: ${{ github.workspace }}\publish\Wastu.exe
+          DEMO_OUT: ${{ github.workspace }}\demo-out
+        run: |
+          New-Item -ItemType Directory -Force $env:WASTU_DATA_DIR, $env:DEMO_OUT | Out-Null
+          python tools/demo/$env:DEMO_SCRIPT
+
+      - name: Upload recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-recording
+          path: demo-out
+          retention-days: 7
