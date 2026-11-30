@@ -292,12 +292,10 @@ def s6_materials() -> None:
         time.sleep(1.5)
         facts["materials_texts"] = texts()
         shot("materials-search")
-        details = find_all(title="Detail bahan", control_type="Button")
-        target = None
-        for d in details:
-            # Pick the card for "Bata merah tanpa plester" when it is visible.
-            target = d
-            break
+        details = find_all(title="Detail bahan")
+        log(f"detail buttons: {len(details)}")
+        # Cards are ranked; with the search applied, the last match is "Bata merah tanpa plester".
+        target = details[-1] if details else None
         if target is not None:
             click(target, pause=1.6)
             facts["detail_texts"] = texts()
@@ -336,12 +334,17 @@ def s7_compare() -> None:
         time.sleep(1.5)
         shot("ranking")
         wheel(1100, 650, 12)
+        # Applying weights resets the pair to the top two; pick the story pair again for the simulation.
+        choose(by_id("SelectA"), "Bata merah tanpa plester")
+        choose(by_id("SelectB"), "Bata beton")
+        time.sleep(1.2)
+        shot("compare-pair")
+        click(by_name("Simulasikan emisi", "Button"), pause=1.5)
 
 
 def s8_simulation() -> None:
     with scene("S8_simulation"):
-        nav("Simulasi Emisi")
-        time.sleep(1)
+        time.sleep(0.5)
         facts["sim_label"] = choose(by_id("HorizonBox"), "50")
         time.sleep(2.5)
         facts["sim_texts"] = texts()
@@ -443,7 +446,9 @@ def s10_report() -> None:
         for p in pdfs:
             (OUT / p.name).write_bytes(p.read_bytes())
         time.sleep(1.5)
-        wheel(1100, 650, -6)
+        wheel(1100, 650, -10)
+        time.sleep(1.5)
+        wheel(1100, 650, -10)
         time.sleep(1.5)
         facts["report_history_texts"] = texts()
         shot("history")
