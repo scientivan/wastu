@@ -269,7 +269,7 @@ def s5_climate() -> None:
 
 def s6_materials() -> None:
     with scene("S6_materials"):
-        nav("Eksplor material")
+        nav("Eksplor Material")
         tab = by_id("WallTab")
         if tab.get_toggle_state() != 1:
             click(tab, pause=1)
@@ -301,7 +301,7 @@ def s6_materials() -> None:
 
 def s7_compare() -> None:
     with scene("S7_compare"):
-        nav("Bandingkan material")
+        nav("Bandingkan")
         tab = by_id("WallTab")
         if tab.get_toggle_state() != 1:
             click(tab, pause=1)
@@ -417,42 +417,26 @@ def s10_report() -> None:
                 log(f"{aid} not available: {exc}")
         facts["report_texts"] = texts()
         shot("report-options")
-        click(by_name("Simpan PDF", "Button"), pause=2)
-        pdf = OUT / "Laporan-Rumah-Bu-Wulan.pdf"
-        dialog = None
-        for _ in range(20):
-            for w in Desktop(backend="uia").windows(process=APP.process):
-                if w.class_name() == "#32770":
-                    dialog = w
-            if dialog:
-                break
-            time.sleep(0.5)
-        if dialog is not None:
-            shot("save-dialog")
-            edit = [e for e in dialog.descendants(control_type="Edit") if e.automation_id() == "1001"]
-            if edit:
-                click(edit[0], pause=0.3)
-            keyboard.send_keys("^a{BACKSPACE}")
-            type_text(str(pdf), 0.02)
-            time.sleep(0.6)
-            keyboard.send_keys("{ENTER}")
-            time.sleep(3)
-            for w in Desktop(backend="uia").windows(process=APP.process):
-                if w.class_name() == "#32770":
-                    facts["report_done_dialog"] = " ".join(t.window_text() for t in w.descendants() if t.window_text())
-                    shot("saved-dialog")
-                    time.sleep(2.5)
-                    ok = [b for b in w.descendants(control_type="Button") if b.window_text() == "OK"]
-                    if ok:
-                        click(ok[0], pause=1.2)
-                    else:
-                        keyboard.send_keys("{ENTER}")
+        click(by_name("Simpan PDF", "Button"), pause=3)
+        # The Windows save dialog opens with a suggested file name already selected in Documents.
+        shot("save-dialog")
+        time.sleep(1.5)
+        keyboard.send_keys("{ENTER}")
+        time.sleep(3.5)
+        shot("saved-dialog")
+        time.sleep(2)
+        keyboard.send_keys("{ENTER}")  # closes "Laporan PDF berhasil disimpan."
+        time.sleep(1.5)
+        docs = Path(os.environ["USERPROFILE"]) / "Documents"
+        pdfs = sorted(docs.glob("Laporan-Wastu-*.pdf"))
+        facts["pdf_saved"] = [p.name for p in pdfs]
+        for p in pdfs:
+            (OUT / p.name).write_bytes(p.read_bytes())
         time.sleep(1.5)
         wheel(1100, 650, -6)
         time.sleep(1.5)
         facts["report_history_texts"] = texts()
         shot("history")
-        facts["pdf_exists"] = pdf.exists()
 
 
 APP = None
