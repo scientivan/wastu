@@ -21,7 +21,7 @@
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
 
-    <DefaultItemExcludes>$(DefaultItemExcludes);docs/**;src/**;tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);docs/**;src/**;tests/**;video/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <!-- dotnet build -c Release -p:Snapshot=true: sertakan alat verifikasi visual (Views/DebugSnapshot.cs). -->

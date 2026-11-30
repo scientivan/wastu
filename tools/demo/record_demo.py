@@ -81,7 +81,25 @@ def center(el) -> tuple[int, int]:
     return (r.left + r.right) // 2, (r.top + r.bottom) // 2
 
 
+SCREEN_TOP, SCREEN_BOTTOM = 40, 1030
+SCROLL_X = 1640  # right margin of the content column: scrolls the page, never the map
+
+
+def ensure_visible(el) -> None:
+    """Scroll the page with the real mouse wheel until the element is fully on screen."""
+    for _ in range(25):
+        r = el.rectangle()
+        if r.top >= SCREEN_TOP + 60 and r.bottom <= SCREEN_BOTTOM - 20:
+            return
+        direction = -1 if r.bottom > SCREEN_BOTTOM - 20 else 1
+        glide(SCROLL_X, 560, 0.25)
+        mouse.scroll(coords=(SCROLL_X, 560), wheel_dist=direction)
+        time.sleep(0.12)
+    time.sleep(0.3)
+
+
 def click(el, pause: float = 0.5, dx: int = 0, dy: int = 0) -> None:
+    ensure_visible(el)
     x, y = center(el)
     glide(x + dx, y + dy)
     time.sleep(0.12)
@@ -122,12 +140,12 @@ def wheel(x: int, y: int, clicks: int) -> None:
 
 def find(timeout: float = 15, **kw):
     spec = win.child_window(**kw)
-    spec.wait("exists visible", timeout=timeout)
+    spec.wait("exists", timeout=timeout)  # may be below the fold; click() scrolls it into view
     return spec.wrapper_object()
 
 
 def find_all(**kw):
-    return [e for e in win.descendants(**kw) if e.is_visible()]
+    return [e for e in win.descendants(**kw) if e.rectangle().width() > 0]
 
 
 def by_id(aid: str, timeout: float = 15):
@@ -157,8 +175,7 @@ def texts() -> list[str]:
     out = []
     for el in win.descendants(control_type="Text"):
         try:
-            if el.is_visible():
-                out.append(el.window_text())
+            out.append(el.window_text())
         except Exception:  # noqa: BLE001
             pass
     return out
